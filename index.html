@@ -1,28 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Master of Speed – Ike the Ninja</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#030508;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden;user-select:none;font-family:ui-monospace,'Cascadia Code',monospace}
-canvas{display:block;image-rendering:auto;border:3px solid #2a3544;box-shadow:0 0 24px rgba(40,80,120,.25),inset 0 0 80px rgba(0,0,0,.35)}
-#hint{color:#6a7a8a;font-size:10px;letter-spacing:1px;margin-top:6px;text-align:center;max-width:min(960px,96vw)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Master of Speed – Ike the Ninja</title>
+  <meta http-equiv="refresh" content="0; url=./master-of-speed.html?demo=ug" />
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#030508;color:#e8eef6;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden;user-select:none;font-family:ui-monospace,'Cascadia Code',monospace}
+    a{color:#88ccff}
+    .card{max-width:720px;padding:18px 18px;border:1px solid #2a3544;background:rgba(8,12,18,.7);box-shadow:0 0 24px rgba(40,80,120,.25),inset 0 0 80px rgba(0,0,0,.35)}
+    .title{font-weight:800;font-size:18px;letter-spacing:.5px;margin-bottom:8px}
+    .muted{color:#9aa8b8;font-size:12px;line-height:1.5}
+  </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="hint">ARROWS/WASD &nbsp;|&nbsp; SHIFT: SUPER SPEED &nbsp;|&nbsp; C: LIGHTNING (10s) &nbsp;|&nbsp; SPACE: JUMP &nbsp;|&nbsp; Z: SLASH &nbsp;|&nbsp; X: SHURIKEN &nbsp;|&nbsp; 1–3 + Q: POWERS &nbsp;|&nbsp; R: RESTART &nbsp;|&nbsp; DEFEAT THE GORILLA BOSS</div>
-<script>
-const C=document.getElementById('c'),ctx=C.getContext('2d');
-const GW=960,GH=520;
-const RENDER_SCALE=2;
-C.width=GW*RENDER_SCALE;C.height=GH*RENDER_SCALE;
-ctx.imageSmoothingEnabled=true;
-ctx.imageSmoothingQuality='high';
-function resize(){const s=Math.min((innerWidth-8)/GW,(innerHeight-34)/GH);C.style.width=GW*s+'px';C.style.height=GH*s+'px';}
-resize();addEventListener('resize',resize);
+  <div class="card">
+    <div class="title">Loading Master of Speed…</div>
+    <div class="muted">
+      If you are not redirected automatically, open
+      <a href="./master-of-speed.html?demo=ug">master-of-speed.html?demo=ug</a> (underground demo) or
+      <a href="./master-of-speed.html">full game from start</a>.
+    </div>
+  </div>
 
 const keys={},jp={};
 addEventListener('keydown',e=>{if(!keys[e.code])jp[e.code]=true;keys[e.code]=true;['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&e.preventDefault();});
@@ -1042,7 +1042,9 @@ function loop(){
   }
   for(const k in jp)delete jp[k];
 }
-requestAnimationFrame(loop);
-</script>
+  <script>
+    // Fallback redirect (some preview environments block meta refresh)
+    window.location.replace('./master-of-speed.html');
+  </script>
 </body>
 </html>
