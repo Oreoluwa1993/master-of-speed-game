@@ -2,31 +2,151 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#030508">
 <title>Master of Speed – Ike the Ninja</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#030508;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden;user-select:none;font-family:ui-monospace,'Cascadia Code',monospace}
-canvas{display:block;image-rendering:auto;border:3px solid #2a3544;box-shadow:0 0 24px rgba(40,80,120,.25),inset 0 0 80px rgba(0,0,0,.35)}
-#hint{color:#6a7a8a;font-size:10px;letter-spacing:1px;margin-top:6px;text-align:center;max-width:min(960px,96vw)}
+html{-webkit-text-size-adjust:100%}
+body{background:#030508;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;min-height:100dvh;min-height:-webkit-fill-available;overflow-x:hidden;overflow-y:auto;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);font-family:ui-monospace,'Cascadia Code',monospace}
+#game-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:0}
+canvas{display:block;image-rendering:auto;border:3px solid #2a3544;box-shadow:0 0 24px rgba(40,80,120,.25),inset 0 0 80px rgba(0,0,0,.35);touch-action:none;max-width:100%}
+#hint{color:#6a7a8a;font-size:10px;letter-spacing:.5px;margin:6px 8px 4px;text-align:center;max-width:min(960px,96vw);line-height:1.4;padding:0 4px}
+.hint-mobile{display:none}
+@media (max-width:1024px),(pointer:coarse){
+  .hint-desktop{display:none}
+  .hint-mobile{display:block}
+}
+#touch-hud{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;align-items:flex-end;justify-content:space-between;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent,rgba(3,5,8,.92));touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
+@media (max-width:1024px),(pointer:coarse){
+  #touch-hud{display:flex}
+}
+@media (min-width:1025px) and (pointer:fine) and (hover:hover){
+  #touch-hud{display:none!important}
+}
+#touch-hud .col{display:flex;flex-direction:column;gap:6px;justify-content:flex-end}
+#touch-hud .row{display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+#touch-hud .touch-btn{
+  min-width:48px;min-height:48px;padding:0 8px;border-radius:10px;border:1px solid rgba(120,160,200,.5);
+  background:rgba(8,16,24,.75);color:#c8d8e8;font-weight:800;font-size:12px;letter-spacing:.3px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4)
+}
+#touch-hud .touch-btn:active,#touch-hud .touch-btn.is-pressed{background:rgba(40,72,100,.9);transform:scale(.97)}
+#touch-hud .touch-jump{min-width:64px;min-height:64px;font-size:14px;border-color:rgba(200,100,60,.6)}
+#touch-hud .touch-aux{font-size:10px;min-width:44px;min-height:44px;opacity:.95}
+#touch-hud .touch-label{flex:0 0 100%;text-align:center;font-size:9px;color:#5a6a7a;letter-spacing:.2px}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="hint">ARROWS/WASD &nbsp;|&nbsp; SHIFT: SUPER SPEED &nbsp;|&nbsp; C: LIGHTNING &nbsp;|&nbsp; SPACE: JUMP &nbsp;|&nbsp; Z: SLASH &nbsp;|&nbsp; X: SHURIKEN &nbsp;|&nbsp; B: THROW MJÖLNIR &nbsp;|&nbsp; 1–3 + Q: POWERS &nbsp;|&nbsp; G: GEM LASER &nbsp;|&nbsp; T: FOUR ELEMENTS &nbsp;|&nbsp; ↑/↓: LADDERS &nbsp;|&nbsp; ↓ (ground): DUCK STARS &nbsp;|&nbsp; R: RESTART</div>
+<div id="game-wrap">
+<canvas id="c" aria-label="Game canvas" role="img"></canvas>
+</div>
+<div id="hint">
+  <span class="hint-desktop">ARROWS/WASD &nbsp;|&nbsp; SHIFT: SUPER SPEED &nbsp;|&nbsp; C: LIGHTNING &nbsp;|&nbsp; SPACE: JUMP &nbsp;|&nbsp; Z: SLASH &nbsp;|&nbsp; X: SHURIKEN &nbsp;|&nbsp; B: THROW MJÖLNIR &nbsp;|&nbsp; 1–3 + Q: POWERS &nbsp;|&nbsp; G: GEM LASER &nbsp;|&nbsp; T: FOUR ELEMENTS &nbsp;|&nbsp; ↑/↓: LADDERS &nbsp;|&nbsp; ↓ (ground): DUCK STARS &nbsp;|&nbsp; R: RESTART</span>
+  <span class="hint-mobile">On-screen: move, jump, attack, powers. Hold SS for super speed, then C for lightning. R = respawn/reset. Duck with ↓. Portal: E / ↑ at portal.</span>
+</div>
+<div id="touch-hud" aria-label="Touch controls" role="group">
+  <div class="col" style="flex:1;min-width:0;align-items:flex-start">
+    <span class="touch-label" style="text-align:left;width:100%">Move</span>
+    <div class="row" style="justify-content:flex-start">
+      <button type="button" class="touch-btn touch-aux" data-mos-key="ArrowUp" aria-label="Ladder up">↑</button>
+    </div>
+    <div class="row" style="justify-content:flex-start">
+      <button type="button" class="touch-btn" data-mos-key="ArrowLeft" aria-label="Left">◀</button>
+      <button type="button" class="touch-btn" data-mos-key="ArrowDown" aria-label="Duck or ladder down">↓</button>
+      <button type="button" class="touch-btn" data-mos-key="ArrowRight" aria-label="Right">▶</button>
+    </div>
+  </div>
+  <div class="col" style="align-items:flex-end;min-width:0;max-width:56%">
+    <span class="touch-label" style="text-align:right;width:100%">Actions</span>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="touch-btn touch-aux" data-mos-hold="ShiftLeft" aria-label="Super speed (hold)">SS</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyC" aria-label="Lightning">C</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyQ" aria-label="Element power">Q</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyE" aria-label="Use portal">E</button>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyZ" aria-label="Attack">Z</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyX" aria-label="Shuriken">X</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyB" aria-label="Mjölnir">B</button>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyG" aria-label="Gem laser">G</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyT" aria-label="Four elements">T</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-key="KeyR" aria-label="Reset / respawn">R</button>
+    </div>
+    <div class="row" style="justify-content:flex-end;align-items:flex-end">
+      <button type="button" class="touch-btn touch-aux" data-mos-tap="Digit1" aria-label="Fire power">1</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-tap="Digit2" aria-label="Water power">2</button>
+      <button type="button" class="touch-btn touch-aux" data-mos-tap="Digit3" aria-label="Wind power">3</button>
+      <button type="button" class="touch-btn touch-jump" data-mos-key="Space" aria-label="Jump">JMP</button>
+    </div>
+  </div>
+</div>
 <script>
 const C=document.getElementById('c'),ctx=C.getContext('2d');
+const H=document.getElementById('hint');
 const GW=960,GH=520;
 const RENDER_SCALE=2;
 C.width=GW*RENDER_SCALE;C.height=GH*RENDER_SCALE;
 ctx.imageSmoothingEnabled=true;
 ctx.imageSmoothingQuality='high';
-function resize(){const s=Math.min((innerWidth-8)/GW,(innerHeight-34)/GH);C.style.width=GW*s+'px';C.style.height=GH*s+'px';}
-resize();addEventListener('resize',resize);
+const layoutPad=()=>(H?H.offsetHeight:0)+10;
+const resize=()=>{
+  const vh=window.visualViewport?window.visualViewport.height:innerHeight;
+  const pad=layoutPad();
+  const s=Math.min((innerWidth-8)/GW,(Math.max(200,vh)-pad-8)/GH);
+  const sc=Math.max(.1,s);
+  C.style.width=GW*sc+'px';
+  C.style.height=GH*sc+'px';
+};
+resize();
+requestAnimationFrame(()=>requestAnimationFrame(resize));
+addEventListener('resize',resize);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
+addEventListener('orientationchange',()=>{requestAnimationFrame(resize);});
 
 const keys={},jp={};
 addEventListener('keydown',e=>{if(!keys[e.code])jp[e.code]=true;keys[e.code]=true;['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&e.preventDefault();});
 addEventListener('keyup',e=>{delete keys[e.code];});
+
+const pressSynthetic=code=>{if(!keys[code])jp[code]=true;keys[code]=true;};
+const releaseSynthetic=code=>{delete keys[code];};
+(()=>{
+  const hud=document.getElementById('touch-hud');
+  if(!hud)return;
+  for(const btn of hud.querySelectorAll('button[data-mos-key],button[data-mos-hold],button[data-mos-tap]')){
+    const onDown=e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      e.preventDefault();
+      e.stopPropagation();
+      const hold=btn.getAttribute('data-mos-hold');
+      const tap=btn.getAttribute('data-mos-tap');
+      const key=btn.getAttribute('data-mos-key');
+      const code=tap||key||hold;
+      if(!code)return;
+      try{btn.setPointerCapture(e.pointerId);}catch(_){}
+      btn.classList.add('is-pressed');
+      pressSynthetic(code);
+    };
+    const onUp=e=>{
+      e.preventDefault();
+      const hold=btn.getAttribute('data-mos-hold');
+      const tap=btn.getAttribute('data-mos-tap');
+      const key=btn.getAttribute('data-mos-key');
+      const code=tap||key||hold;
+      if(!code)return;
+      btn.classList.remove('is-pressed');
+      releaseSynthetic(code);
+    };
+    btn.addEventListener('pointerdown',onDown,{passive:false});
+    btn.addEventListener('pointerup',onUp,{passive:false});
+    btn.addEventListener('pointercancel',onUp,{passive:false});
+    btn.addEventListener('lostpointercapture',onUp);
+  }
+})();
 
 const GRAV=0.58,N_ZONES=5,ZONE_W=1600;
 const BOSS_ZONE_W=1400,BOSS_ZONE_START=N_ZONES*ZONE_W,BOSS_ZONE_END=BOSS_ZONE_START+BOSS_ZONE_W;
@@ -2409,6 +2529,20 @@ function drawLightning(){
 
 // Title screen
 let titleShown=true,titleTick=0;
+let canvasTitlePointerActive=false;
+C.addEventListener('pointerdown',e=>{
+  if(!titleShown)return;
+  e.preventDefault();
+  canvasTitlePointerActive=true;
+  pressSynthetic('Space');
+},{passive:false});
+const clearCanvasTitlePointer=()=>{
+  if(!canvasTitlePointerActive)return;
+  canvasTitlePointerActive=false;
+  releaseSynthetic('Space');
+};
+C.addEventListener('pointerup',e=>{if(canvasTitlePointerActive){e.preventDefault();clearCanvasTitlePointer();}},{passive:false});
+C.addEventListener('pointercancel',clearCanvasTitlePointer);
 function drawTitle(){
   titleTick++;
   ctx.fillStyle='#06091e';ctx.fillRect(0,0,GW,GH);
@@ -2459,7 +2593,7 @@ function drawTitle(){
   ctx.fillStyle='#aaaacc';ctx.font='11px monospace';ctx.textAlign='center';
   ctx.fillText('Pick up BROCCOLI, CHICKEN, KATANA & SHURIKEN · KOs grant XP & levels · STOMP · Rhinos heal on hit',GW/2,GH*.85);
   ctx.fillStyle='#666688';ctx.fillText('ARROWS: MOVE  |  SPACE: JUMP  |  Z: PUNCH  |  X: SHURIKEN  |  1–3+Q: POWERS',GW/2,GH*.92);
-  if(Math.floor(titleTick/28)%2===0){ctx.fillStyle='#ffd700';ctx.font='bold 18px monospace';ctx.fillText('PRESS SPACE TO START!',GW/2,GH*.78);}
+  if(Math.floor(titleTick/28)%2===0){ctx.fillStyle='#ffd700';ctx.font='bold 18px monospace';ctx.fillText('PRESS SPACE OR TAP SCREEN TO START!',GW/2,GH*.78);}
   if(jp['Space']||jp['ArrowRight']||jp['KeyZ']){titleShown=false;}
 }
 
